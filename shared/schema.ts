@@ -1,18 +1,20 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+export const taskStatusSchema = z.enum(["todo", "in_progress", "completed"]);
+export const taskPrioritySchema = z.enum(["low", "medium", "high"]);
+
+export const taskSchema = z.object({
+  id: z.string().uuid(),
+  title: z.string().min(1, "Title is required").max(100),
+  description: z.string().optional().default(""),
+  status: taskStatusSchema.default("todo"),
+  priority: taskPrioritySchema.default("medium"),
+  dueDate: z.string().optional(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
-});
+export const insertTaskSchema = taskSchema.omit({ id: true });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+export type Task = z.infer<typeof taskSchema>;
+export type InsertTask = z.infer<typeof insertTaskSchema>;
+export type TaskStatus = z.infer<typeof taskStatusSchema>;
+export type TaskPriority = z.infer<typeof taskPrioritySchema>;
